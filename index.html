@@ -576,12 +576,18 @@ document.addEventListener('click',e=>{
   document.querySelectorAll('.product-card .favorite-button').forEach(b=>b.textContent=b.getAttribute('aria-pressed')==='true'?t().saved:t().favorite);
   if(modal?.classList.contains('open')&&currentCard?.isConnected)openCard(currentCard);
  };
- const observer=new MutationObserver(update);
- observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['lang']});
+ // Prevent an observer feedback loop: update() changes labels and modal content,
+ // which itself creates DOM mutations. Disconnect while applying those changes.
+ const observer=new MutationObserver(()=>{
+  observer.disconnect();
+  update();
+  observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['lang']});
+ });
  document.querySelectorAll('[data-l]').forEach(b=>b.addEventListener('click',()=>setTimeout(update,60)));
- document.addEventListener('click',e=>{const r=e.target.closest('[data-sm-related]');if(r&&currentCard){const grid=currentCard.closest('#businessProductGrid,#dailyProductGrid');const cards=[...grid.querySelectorAll('.product-card')].filter(x=>x!==currentCard);const target=cards[Number(r.dataset.smRelated)];if(target)openCard(target)}});
+ document.addEventListener('click',e=>{const r=e.target.closest('[data-sm-related]');if(r&&currentCard){const grid=currentCard.closest('#businessProductGrid,#dailyProductGrid');if(!grid)return;const cards=[...grid.querySelectorAll('.product-card')].filter(x=>x!==currentCard);const target=cards[Number(r.dataset.smRelated)];if(target)openCard(target)}});
  document.querySelectorAll('[data-l]').forEach(b=>b.addEventListener('click',()=>setTimeout(update,30)));
  update();
+ observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['lang']});
 })();
 </script>
 
